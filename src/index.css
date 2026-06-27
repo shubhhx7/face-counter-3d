@@ -1,0 +1,805 @@
+/* ── Global reset ─────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  font-family: 'Nunito', 'Segoe UI', system-ui, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  user-select: none;
+}
+
+#root {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+/* ── Shared screen base ───────────────────────────────────────── */
+.home-screen,
+.game-screen,
+.result-screen {
+  position: relative;
+  width: 100vw;
+  height: 100dvh;
+  min-height: 100dvh;
+  overflow: hidden;
+  background-size: cover;
+  background-repeat: no-repeat;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   HOME SCREEN
+═══════════════════════════════════════════════════════════════ */
+.home-screen {
+  background-position: center center;
+  background-color: #5BC8EF;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding-bottom: clamp(40px, 8vh, 100px);
+}
+
+.start-btn {
+  position: relative;
+  z-index: 10;
+  padding: clamp(14px, 2.5vh, 22px) clamp(40px, 10vw, 100px);
+  font-size: clamp(1.2rem, 4vw, 2rem);
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  color: #fff;
+  background: linear-gradient(160deg, #4BBFFF 0%, #1A7FD4 60%, #1060B0 100%);
+  border: none;
+  border-radius: 999px;
+  box-shadow:
+    0 8px 0 #0A4888,
+    0 12px 28px rgba(0,0,0,0.32),
+    inset 0 2px 10px rgba(255,255,255,0.45);
+  cursor: pointer;
+  transition: transform 0.1s, box-shadow 0.1s;
+}
+.start-btn:hover  { transform: translateY(-3px); }
+.start-btn:active {
+  transform: translateY(4px);
+  box-shadow: 0 3px 0 #0A4888, 0 5px 14px rgba(0,0,0,0.28);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   GAME SCREEN
+   background-position: center bottom keeps the pad strip pinned.
+═══════════════════════════════════════════════════════════════ */
+.game-screen {
+  background-position: center bottom;
+  background-color: #5BC8EF;
+}
+
+/* ── Top HUD ──────────────────────────────────────────────────── */
+.top-bar {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  z-index: 10;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: clamp(8px, 1.8vh, 16px) clamp(12px, 3vw, 24px);
+  pointer-events: none;
+}
+
+.round-badge,
+.score-badge {
+  background: rgba(0,0,0,0.36);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: #fff;
+  font-size: clamp(0.72rem, 2vw, 0.98rem);
+  font-weight: 800;
+  padding: 5px 13px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(255,255,255,0.28);
+  white-space: nowrap;
+}
+
+/* Right margin clears the fixed SoundToggle (≈ 62 px wide) */
+.score-badge {
+  margin-right: clamp(58px, 7.5vw, 78px);
+}
+
+/* ── Question banner ──────────────────────────────────────────── */
+.question-banner {
+  position: absolute;
+  top: clamp(48px, 9vh, 84px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  width: max-content;
+  max-width: min(84vw, 480px);
+  text-align: center;
+  padding: clamp(8px, 1.4vh, 14px) clamp(20px, 4vw, 36px);
+  border-radius: 22px;
+  background: linear-gradient(140deg,
+    rgba(255,255,255,0.94) 0%,
+    rgba(255,248,222,0.96) 100%);
+  box-shadow:
+    0 6px 22px rgba(0,0,0,0.18),
+    0 1px 4px rgba(0,0,0,0.1),
+    inset 0 1px 6px rgba(255,255,255,0.75);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  pointer-events: none;
+  /* overflow visible so the feedback badge can peek below */
+  overflow: visible;
+}
+
+.question-text {
+  font-size: clamp(0.68rem, 1.7vw, 0.92rem);
+  color: #5A6475;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.shape-name {
+  font-size: clamp(1.2rem, 3.8vw, 2rem);
+  color: #6B21A8;
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  line-height: 1.15;
+}
+
+/* ── Feedback badge ───────────────────────────────────────────── */
+/*
+  Compact pill that appears just below the question banner.
+  Replaces the old large floating "Great!" / "Try Again!" text.
+*/
+.feedback-badge {
+  position: absolute;
+  bottom: -18px;
+  left: 50%;
+  transform: translateX(-50%) scale(0.82);
+  z-index: 20;
+  font-size: clamp(0.7rem, 1.6vw, 0.88rem);
+  font-weight: 800;
+  color: #fff;
+  padding: 5px 16px;
+  border-radius: 999px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.16s, transform 0.16s;
+  letter-spacing: 0.03em;
+}
+
+.feedback-badge.visible {
+  opacity: 1;
+  transform: translateX(-50%) scale(1);
+}
+
+.feedback-badge.correct {
+  background: linear-gradient(135deg, #22C55E 0%, #16A34A 100%);
+  box-shadow: 0 3px 12px rgba(22,163,74,0.5);
+}
+
+.feedback-badge.wrong {
+  background: linear-gradient(135deg, #FF7043 0%, #E53935 100%);
+  box-shadow: 0 3px 12px rgba(229,57,53,0.45);
+}
+
+/* ── Shape ────────────────────────────────────────────────────── */
+.shape-container {
+  position: absolute;
+  top: clamp(200px, 36vh, 350px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.shape-img {
+  width: clamp(120px, 17vw, 230px);
+  height: auto;
+  object-fit: contain;
+  filter: drop-shadow(0 8px 24px rgba(0,0,0,0.35));
+  display: block;
+}
+
+.shape-img.bouncing {
+  animation: shapeBounce 0.5s cubic-bezier(0.36, 0.07, 0.19, 0.97) infinite alternate;
+}
+
+@keyframes shapeBounce {
+  from { transform: translateY(0)     scale(1);    }
+  to   { transform: translateY(-16px) scale(1.07); }
+}
+
+/* ── Answer row ───────────────────────────────────────────────── */
+.answer-row {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: clamp(105px, 15vh, 165px);
+  display: grid;
+  grid-template-columns: repeat(3, clamp(90px, 12vw, 145px));
+  gap: clamp(45px, 8vw, 120px);
+  align-items: center;
+  z-index: 20;
+  pointer-events: auto;
+}
+
+/* ── Answer button ────────────────────────────────────────────── */
+.answer-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  display: block;
+  width:  clamp(90px, 12vw, 145px);
+  height: clamp(90px, 12vw, 145px);
+  transition: transform 0.12s;
+  pointer-events: auto;
+}
+.answer-btn:not(:disabled):hover  { transform: scale(1.1) translateY(-4px); }
+.answer-btn:not(:disabled):active { transform: scale(0.93); }
+.answer-btn:disabled { cursor: default; }
+
+/* Wrong button: one-shot shake, no shrink */
+.answer-btn.wrong {
+  animation: btnShake 0.42s ease both;
+}
+
+@keyframes btnShake {
+  0%   { transform: translateX(0); }
+  16%  { transform: translateX(-7px); }
+  32%  { transform: translateX(6px); }
+  48%  { transform: translateX(-5px); }
+  64%  { transform: translateX(4px); }
+  80%  { transform: translateX(-2px); }
+  100% { transform: translateX(0); }
+}
+
+.answer-btn-circle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  position: relative;
+  transition: transform 0.14s, filter 0.14s;
+}
+
+/* Specular highlight */
+.answer-btn-circle::before {
+  content: '';
+  position: absolute;
+  top: 9%; left: 16%;
+  width: 44%; height: 34%;
+  background: rgba(255,255,255,0.4);
+  border-radius: 50%;
+  filter: blur(3px);
+  pointer-events: none;
+}
+
+.answer-btn-number {
+  font-size: clamp(1.5rem, 3.8vw, 4rem);
+  font-weight: 900;
+  color: #fff;
+  text-shadow: 0 2px 8px rgba(0,0,0,0.4);
+  position: relative;
+  z-index: 1;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+/* Correct: scale up + golden glow ring */
+.answer-btn.correct .answer-btn-circle {
+  transform: scale(1.16);
+  box-shadow:
+    0 0 0 5px #fff,
+    0 0 28px 8px #FFE44D,
+    0 0 0 9px rgba(255,228,77,0.35) !important;
+}
+
+/* Wrong: dim only, shake handled on the button element */
+.answer-btn.wrong .answer-btn-circle {
+  filter: grayscale(0.4) brightness(0.74);
+}
+
+/* ── Mobile responsive ────────────────────────────────────────── */
+@media (max-width: 520px) {
+  .answer-row {
+    grid-template-columns: repeat(3, clamp(76px, 22vw, 100px));
+    gap: clamp(10px, 4.5vw, 40px);
+    bottom: clamp(75px, 11vh, 125px);
+  }
+  .answer-btn {
+    width:  clamp(76px, 22vw, 100px);
+    height: clamp(76px, 22vw, 100px);
+  }
+  .answer-btn-number { font-size: clamp(1.3rem, 6vw, 2rem); }
+  .shape-container   { top: clamp(150px, 26vh, 250px); }
+  .shape-img         { width: clamp(100px, 28vw, 160px); }
+  .score-badge       { margin-right: clamp(52px, 15vw, 70px); }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   RESULT SCREEN — Premium kids-game reward screen
+   Garden background, spinning rays, trophy halo, warm card,
+   shimmer sweep, ribbon, 3D score, stars, purple pedestal.
+═══════════════════════════════════════════════════════════════ */
+.result-screen {
+  background-position: center center;
+  background-size: 100% 100%;
+  background-color: #5bbde8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ── Floating confetti decorations ───────────────────────────── */
+.result-bg-deco {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  overflow: hidden;
+}
+
+.rbd {
+  position: absolute;
+  font-size: clamp(1.4rem, 3.8vw, 2.6rem);
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.28));
+  animation: floatDeco 3.8s ease-in-out infinite alternate;
+}
+
+.rbd-1  { top: 3%;     left: 3%;    animation-duration: 3.4s; animation-delay: 0s;    }
+.rbd-2  { top: 5%;     right: 5%;   animation-duration: 4.1s; animation-delay: 0.4s;  }
+.rbd-3  { top: 26%;    left: 1.5%;  animation-duration: 3.7s; animation-delay: 0.7s;  }
+.rbd-4  { top: 20%;    right: 2%;   animation-duration: 4.4s; animation-delay: 0.2s;  }
+.rbd-5  { bottom: 18%; left: 4%;    animation-duration: 3.6s; animation-delay: 1.0s;  }
+.rbd-6  { bottom: 10%; right: 4%;   animation-duration: 4.0s; animation-delay: 0.55s; }
+.rbd-7  { bottom: 32%; left: 10%;   animation-duration: 3.9s; animation-delay: 1.25s; }
+.rbd-8  { bottom: 26%; right: 10%;  animation-duration: 4.3s; animation-delay: 0.85s; }
+.rbd-9  { top: 44%;    left: 0.5%;  animation-duration: 3.5s; animation-delay: 1.5s;  }
+.rbd-10 { top: 48%;    right: 0.5%; animation-duration: 4.2s; animation-delay: 0.95s; }
+
+@keyframes floatDeco {
+  from { transform: translateY(0)     rotate(0deg)  scale(1);    }
+  to   { transform: translateY(-28px) rotate(24deg) scale(1.18); }
+}
+
+/* ── Card wrapper — trophy + card + pedestal stacked ─────────── */
+.result-card-wrapper {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* ── Spinning sun-ray burst (behind trophy) ───────────────────── */
+.result-rays {
+  position: absolute;
+  top: clamp(28px, 5vw, 58px);
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: clamp(280px, 56vw, 640px);
+  height: clamp(280px, 56vw, 640px);
+  border-radius: 50%;
+  background: repeating-conic-gradient(
+    from 0deg,
+    rgba(255, 252, 90, 0.85) 0deg 4deg,
+    rgba(255, 235, 55, 0.5)  4deg 7deg,
+    transparent               7deg 14deg
+  );
+  -webkit-mask-image: radial-gradient(
+    circle,
+    black 8%,
+    black 55%,
+    transparent 80%
+  );
+  mask-image: radial-gradient(
+    circle,
+    black 8%,
+    black 55%,
+    transparent 80%
+  );
+  animation: raysSpin 12s linear infinite;
+  z-index: 0;
+  pointer-events: none;
+}
+
+@keyframes raysSpin {
+  to { transform: translate(-50%, -50%) rotate(360deg); }
+}
+
+/* ── Trophy halo — pulsing golden ring behind trophy ─────────── */
+.result-trophy-halo {
+  position: absolute;
+  top: clamp(28px, 5vw, 58px);
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: clamp(120px, 24vw, 220px);
+  height: clamp(120px, 24vw, 220px);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(255, 252, 120, 0.65) 0%,
+    rgba(255, 228, 50, 0.32)  50%,
+    transparent 72%
+  );
+  animation: haloPulse 2.2s ease-in-out infinite alternate;
+  z-index: 1;
+  pointer-events: none;
+}
+
+@keyframes haloPulse {
+  from { transform: translate(-50%, -50%) scale(1);    opacity: 0.55; }
+  to   { transform: translate(-50%, -50%) scale(1.55); opacity: 1;    }
+}
+
+/* ── Trophy ───────────────────────────────────────────────────── */
+.result-trophy {
+  position: relative;
+  z-index: 3;
+  font-size: clamp(4.2rem, 10.5vw, 8rem);
+  line-height: 1;
+  filter:
+    brightness(1.15)
+    drop-shadow(0 0 36px rgba(255, 220, 0, 1))
+    drop-shadow(0 0 75px rgba(255, 200, 0, 0.72))
+    drop-shadow(0 10px 22px rgba(0, 0, 0, 0.6));
+  margin-bottom: -clamp(26px, 5.5vw, 48px);
+  animation:
+    trophyDrop  0.72s 0.05s cubic-bezier(0.22, 0.61, 0.36, 1) both,
+    trophyFloat 3.2s  0.85s ease-in-out infinite alternate;
+}
+
+@keyframes trophyDrop {
+  0%   { transform: scale(0)    rotate(-20deg); opacity: 0; }
+  65%  { transform: scale(1.32) rotate(6deg);   opacity: 1; }
+  100% { transform: scale(1)    rotate(0deg);   }
+}
+
+@keyframes trophyFloat {
+  from { transform: translateY(0px);   }
+  to   { transform: translateY(-12px); }
+}
+
+/* ── Main reward card ─────────────────────────────────────────── */
+.result-card {
+  position: relative;
+  z-index: 2;
+  overflow: hidden;
+  width: min(86vw, 520px);
+  padding: clamp(22px, 3.8vw, 42px) clamp(24px, 4.5vw, 48px);
+  border-radius: 36px;
+  background: linear-gradient(
+    170deg,
+    #fff6c8  0%,
+    #ffe880 14%,
+    #ffcd3c 30%,
+    #ffb230 50%,
+    #ff9428 70%,
+    #ff7820 100%
+  );
+  border: 5px solid rgba(255, 230, 80, 0.98);
+  box-shadow:
+    0 0 0 3px rgba(255, 252, 180, 0.6),
+    0 0 48px rgba(255, 218, 50, 1),
+    0 0 95px rgba(255, 190, 28, 0.58),
+    0 28px 65px rgba(110, 45, 0, 0.52),
+    inset 0 8px 28px rgba(255, 255, 215, 0.6),
+    inset 0 -8px 22px rgba(165, 58, 0, 0.22);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(8px, 1.5vh, 16px);
+  animation: cardPop 0.62s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+/* Top-edge specular shine */
+.result-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 8%; right: 8%;
+  height: 6px;
+  border-radius: 0 0 999px 999px;
+  background: rgba(255, 255, 255, 0.75);
+  filter: blur(2px);
+  pointer-events: none;
+  z-index: 3;
+}
+
+/* Diagonal shimmer sweep */
+.result-card::after {
+  content: '';
+  position: absolute;
+  top: 0; left: -90%;
+  width: 55%;
+  height: 100%;
+  background: linear-gradient(
+    110deg,
+    transparent 10%,
+    rgba(255, 255, 255, 0.28) 50%,
+    transparent 90%
+  );
+  animation: cardShimmer 4.5s 1.6s ease-in-out infinite;
+  pointer-events: none;
+  z-index: 4;
+}
+
+@keyframes cardPop {
+  from { opacity: 0; transform: scale(0.76) translateY(50px); }
+  to   { opacity: 1; transform: scale(1)    translateY(0);    }
+}
+
+@keyframes cardShimmer {
+  0%   { left: -90%; }
+  55%  { left: 120%; }
+  100% { left: 120%; }
+}
+
+/* ── Pink ribbon / title ──────────────────────────────────────── */
+.result-ribbon {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28em;
+  padding: 9px 30px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ff76ba 0%, #e01e7a 100%);
+  color: #ffe060;
+  font-family: 'Nunito', system-ui, sans-serif;
+  font-size: clamp(0.78rem, 2vw, 1.2rem);
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-shadow:
+    0 2px 0 rgba(110, 30, 0, 0.48),
+    0 4px 8px rgba(0, 0, 0, 0.22);
+  box-shadow:
+    0 10px 24px rgba(120, 10, 65, 0.5),
+    0 0 0 2px rgba(255, 190, 210, 0.45),
+    inset 0 3px 0 rgba(255, 210, 228, 0.58),
+    inset 0 -3px 0 rgba(140, 0, 60, 0.28);
+  white-space: nowrap;
+  margin-top: clamp(10px, 2.2vw, 20px);
+  animation: fadeSlideUp 0.4s 0.22s ease both;
+}
+
+.ribbon-gem {
+  display: inline-block;
+  font-size: 0.72em;
+  opacity: 0.9;
+  animation: gemSpin 5s 1.5s linear infinite;
+}
+
+@keyframes gemSpin {
+  to { transform: rotate(360deg); }
+}
+
+/* ── Score — 3-D layered text with black outline ─────────────── */
+.result-score-display {
+  display: flex;
+  align-items: baseline;
+  gap: clamp(2px, 1vw, 10px);
+  animation: fadeSlideUp 0.4s 0.36s ease both;
+}
+
+.result-score-num {
+  font-family: 'Nunito', system-ui, sans-serif;
+  font-size: clamp(2.2rem, 5.5vw, 4rem);
+  font-weight: 900;
+  color: #fff;
+  line-height: 1;
+  text-shadow:
+    0 3px 0 rgba(180, 72, 0, 0.7),
+    0 6px 0 rgba(140, 48, 0, 0.4),
+    0 12px 22px rgba(0, 0, 0, 0.45);
+}
+
+.result-score-sep {
+  font-family: 'Nunito', system-ui, sans-serif;
+  font-size: clamp(1.2rem, 3.5vw, 2.4rem);
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.82);
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
+}
+
+.result-score-total {
+  font-family: 'Nunito', system-ui, sans-serif;
+  font-size: clamp(1.6rem, 4.5vw, 3rem);
+  font-weight: 900;
+  color: rgba(255, 255, 255, 0.95);
+  text-shadow:
+    0 3px 0 rgba(145, 52, 0, 0.5),
+    0 6px 14px rgba(0, 0, 0, 0.38);
+}
+
+/* ── Stars ────────────────────────────────────────────────────── */
+.result-stars {
+  display: flex;
+  gap: clamp(4px, 2vw, 14px);
+  justify-content: center;
+  animation: fadeSlideUp 0.4s 0.48s ease both;
+}
+
+.result-star {
+  font-size: clamp(2.2rem, 5.5vw, 4rem);
+  display: inline-block;
+  line-height: 1;
+}
+
+.result-star.dim {
+  filter: brightness(0.35) saturate(0.1) opacity(0.42);
+}
+
+/* Per-child: pop-in delay + idle shine — split delays per animation */
+.result-star.lit:nth-child(1) {
+  animation:
+    starPop   0.52s 0.54s ease both,
+    starShine 2.6s  1.18s ease-in-out infinite alternate;
+}
+.result-star.lit:nth-child(2) {
+  animation:
+    starPop   0.52s 0.72s ease both,
+    starShine 2.6s  1.36s ease-in-out infinite alternate;
+}
+.result-star.lit:nth-child(3) {
+  animation:
+    starPop   0.52s 0.90s ease both,
+    starShine 2.6s  1.54s ease-in-out infinite alternate;
+}
+
+@keyframes starPop {
+  0%   { transform: scale(0)    rotate(-30deg); }
+  60%  { transform: scale(1.58) rotate(12deg);  }
+  80%  { transform: scale(0.92) rotate(-5deg);  }
+  100% { transform: scale(1)    rotate(0deg);   }
+}
+
+@keyframes starShine {
+  from {
+    filter:
+      brightness(1.22) saturate(1.4)
+      drop-shadow(0 0 18px rgba(255, 228, 40, 0.98))
+      drop-shadow(0 0 42px rgba(255, 200, 0, 0.72));
+  }
+  to {
+    filter:
+      brightness(1.55) saturate(1.85)
+      drop-shadow(0 0 30px rgba(255, 248, 70, 1))
+      drop-shadow(0 0 65px rgba(255, 215, 0, 0.95));
+    transform: scale(1.1);
+  }
+}
+
+/* ── Buttons ──────────────────────────────────────────────────── */
+.result-buttons {
+  display: flex;
+  gap: clamp(10px, 2.5vw, 20px);
+  justify-content: center;
+  align-items: stretch;
+  flex-wrap: wrap;
+  width: 100%;
+  margin-top: clamp(4px, 1vh, 12px);
+  animation: fadeSlideUp 0.4s 0.64s ease both;
+}
+
+@keyframes fadeSlideUp {
+  from { opacity: 0; transform: translateY(18px); }
+  to   { opacity: 1; transform: translateY(0);    }
+}
+
+/* Shared button styles */
+.result-play-again,
+.result-home {
+  position: relative;
+  overflow: hidden;
+  flex: 1 1 auto;
+  border: none;
+  border-radius: 999px;
+  padding: clamp(12px, 2vh, 18px) clamp(16px, 3vw, 28px);
+  font-family: 'Nunito', system-ui, sans-serif;
+  font-size: clamp(0.75rem, 1.8vw, 0.95rem);
+  font-weight: 900;
+  color: #fff;
+  cursor: pointer;
+  transition: transform 0.12s, box-shadow 0.12s;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.28);
+}
+
+/* Play Again — pink → purple */
+.result-play-again {
+  min-width: min(120px, 40vw);
+  background: linear-gradient(180deg, #ff6ed6 0%, #9b40ff 100%);
+  box-shadow:
+    0 7px 0 #6520c8,
+    0 12px 24px rgba(100, 32, 200, 0.45),
+    inset 0 3px 0 rgba(255, 255, 255, 0.42);
+}
+.result-play-again:hover  { transform: translateY(-4px); }
+.result-play-again:active {
+  transform: translateY(6px);
+  box-shadow: 0 2px 0 #6520c8, 0 4px 12px rgba(100, 32, 200, 0.3);
+}
+
+/* Shine sweep on Play Again */
+.result-play-again::after {
+  content: '';
+  position: absolute;
+  top: 0; left: -80%;
+  width: 50%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.34), transparent);
+  animation: btnShine 3.8s 2.2s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes btnShine {
+  0%   { left: -80%; }
+  45%  { left: 130%; }
+  100% { left: 130%; }
+}
+
+/* Home — green */
+.result-home {
+  min-width: min(100px, 35vw);
+  background: linear-gradient(180deg, #60ec82 0%, #1cc058 100%);
+  box-shadow:
+    0 7px 0 #0e8838,
+    0 12px 24px rgba(14, 136, 56, 0.42),
+    inset 0 3px 0 rgba(255, 255, 255, 0.42);
+}
+.result-home:hover  { transform: translateY(-4px); }
+.result-home:active {
+  transform: translateY(6px);
+  box-shadow: 0 2px 0 #0e8838, 0 5px 14px rgba(14, 136, 56, 0.32);
+}
+
+/* ── Purple oval pedestal below card ─────────────────────────── */
+.result-base {
+  position: relative;
+  z-index: 1;
+  margin-top: -clamp(12px, 2.5vw, 20px);
+  width: min(74vw, 450px);
+  height: clamp(26px, 5.5vw, 52px);
+  border-radius: 0 0 50% 50% / 0 0 100% 100%;
+  background: linear-gradient(180deg, #9840f8 0%, #6218c8 58%, #3e0da0 100%);
+  box-shadow:
+    0 12px 28px rgba(80, 20, 165, 0.55),
+    0 0 0 3px rgba(255, 225, 80, 0.5),
+    inset 0 4px 0 rgba(190, 130, 255, 0.5);
+}
+
+/* ── Sound toggle (fixed, always on top) ──────────────────────── */
+.sound-toggle {
+  position: fixed;
+  top: clamp(6px, 1.5vh, 14px);
+  right: clamp(8px, 2vw, 18px);
+  z-index: 100;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 5px;
+  border-radius: 50%;
+  transition: transform 0.12s;
+  pointer-events: auto;
+}
+.sound-toggle:hover  { transform: scale(1.12); }
+.sound-toggle:active { transform: scale(0.92); }
+.sound-toggle-sprite {
+  display: block;
+  width: clamp(36px, 5.5vw, 52px);
+  height: clamp(36px, 5.5vw, 52px);
+  background-image: var(--ui-sprite);
+  background-size: var(--ui-sprite-size);
+  background-position: var(--ui-sprite-pos);
+  background-repeat: no-repeat;
+}
